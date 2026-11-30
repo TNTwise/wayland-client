@@ -7,19 +7,27 @@
 using namespace std;
 
 int main(int argc, char* argv[]) {
-    Image image = Image(std::string("website.jpg"));
+    const std::string path = argc > 1 ? argv[1] : "website.jpg";
 
-    
-    // cout << image.get_height() << endl;
-    // draw_color();
-    // int fd = image.get_shared_memory();
-    
-    display_window_buffer(
-        image.get_width(),
-        image.get_height(),
-        image.get_channels(),
-        image.get_shared_memory()
-    );
+    // added try catch to handle image loading errors since I'm 
+    // lowk slow and constantly try to run from root
+    try {
+        Image image = Image(path);
+
+        // cout << image.get_height() << endl;
+        // draw_color();
+        // int fd = image.get_shared_memory();
+
+        display_window_buffer(
+            image.get_width(),
+            image.get_height(),
+            image.get_channels(),
+            image.get_shared_memory()
+        );
+    } catch (const std::exception& e) {
+        cerr << "error: " << e.what() << endl;
+        return 1;
+    }
 
     return 0;
 

@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <array>
+#include <assert.h>
 
 
 
@@ -11,9 +12,15 @@ private:
     int width;
     int height;
     int channels;
-    // int assign_shared_memory();
+    bool contains_alpha;
+    void validate_x_y(int x, int y) const;
+    void validate_c(int c) const;
+    void validate_v(int v) const;
+    u_int8_t* get_pixel_location(int x, int y) const;
 public:
-    Image(const std::string &file_path);
+    explicit Image(const std::string &file_path);
+    Image(const Image& image);
+    Image& operator=(const Image& image);
     ~Image();
 
     int get_shared_memory() const; //instead of passing it through to display.cpp, create an image in main and get fd from image itself.
@@ -24,8 +31,19 @@ public:
 
     int get_channels() const;
 
-    // u_int8_t get_image_bytes();
+    int get_pixel_value(int x, int y, int c) const;
 
-    // struct pixel get_pixel_at(u_int8_t x, u_int8_t, y);
+    int get_red_value(int x, int y) const;
+
+    int get_green_value(int x, int y) const;
+
+    int get_blue_value(int x, int y) const;
+
+    int get_alpha_value(int x, int y) const;
+
+
+    void modify_pixel(int x, int y, int r, int g, int b);
+
+    void modify_pixel(int x, int y, int c, int v);
 
 };

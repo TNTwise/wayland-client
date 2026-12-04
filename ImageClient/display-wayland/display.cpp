@@ -3,6 +3,7 @@
 // would like to make note, wayland shells are depricated.
 // We use xdg desktop shell (x desktop group)
 // this is standard among linux desktops, but requires extra bullshit
+// libdecor is for titlebars/windows decor
 #include <stdio.h>
 #include <string.h>
 
@@ -12,19 +13,9 @@
 #include <sys/mman.h>
 #include <linux/input-event-codes.h>
 #include <wayland-client.h>
-#include "xdg-shell-client-protocol.h"
+#include <libdecor.h>
 #include "display.h"
 
-
-// dont worry about this.
-// we gotta play ping pong with xdg so it knows we exist.
-void sh_ping(void* data, struct xdg_wm_base* sh, uint32_t ser) {
-    xdg_wm_base_pong(sh, ser);
-}
-
-struct xdg_wm_base_listener sh_list = {
-    .ping = sh_ping
-};
 
 // this is the window itself.
 // this allows us to set properties, like title and such.
@@ -32,13 +23,15 @@ struct xdg_wm_base_listener sh_list = {
 // for what we want to do (display image), we dont need that
 // nvm we need the listeners.
 // look here: https://wayland-book.com/xdg-shell-basics.html
-struct xdg_toplevel* top;
+struct libdecor_frame* frame;
+
+// libdecor's connection, it binds xdg_wm_base, basically what we had before with sh_ping and xdg_wm_base
+struct libdecor* decor_context;
 
 
 
 struct wl_compositor *compositor;
 struct wl_shm *shm;
-struct xdg_wm_base* shell;
 
 // input devices
 struct wl_seat* seat;
@@ -47,20 +40,22 @@ struct wl_keyboard* keyboard;
 // global so the configure listener can attach the buffer
 struct wl_surface *surface;
 struct wl_buffer *buffer;
+int32_t buffer_width;
+int32_t buffer_height;
 
 bool fullscreen = false;
 bool running = true; // set to false to close the window
 
 
 void minimize_window() {
-    xdg_toplevel_set_minimized(top);
+    libdecor_frame_set_minimized(frame);
 }
 
 void toggle_fullscreen() {
     if (fullscreen) {
-        xdg_toplevel_unset_fullscreen(top);
+        libdecor_frame_unset_fullscreen(frame);
     } else {
-        xdg_toplevel_set_fullscreen(top, NULL); // NULL lets the compositor pick the monitor
+        libdecor_frame_set_fullscreen(frame, NULL); // NULL lets the compositor pick the monitor
     }
 }
 
@@ -68,38 +63,51 @@ void close_window() {
     running = false;
 }
 
-
 // the compositor sends this when the window should change
-// we have to ack it before attaching a buffer or else we'll have a protocol error
-void xdg_surface_configure(void* data, struct xdg_surface* xdgsurface, uint32_t serial) {
-    xdg_surface_ack_configure(xdgsurface, serial);
+void frame_configure(struct libdecor_frame* frame, struct libdecor_configuration* configuration, void* data) {
+    // states what the current window is in
+    enum libdecor_window_state window_state;
+    if (libdecor_configuration_get_window_state(configuration, &window_state)) {
+        fullscreen = window_state & LIBDECOR_WINDOW_STATE_FULLSCREEN;
+    }
+
+    // we always use the image's size. in fullscreen the compositor centers it
+    struct libdecor_state* state = libdecor_state_new(buffer_width, buffer_height);
+    libdecor_frame_commit(frame, state, configuration);
+    libdecor_state_free(state);
+
     wl_surface_attach(surface, buffer, 0, 0);
+    wl_surface_damage(surface, 0, 0, buffer_width, buffer_height);
     wl_surface_commit(surface);
 }
 
-struct xdg_surface_listener xdg_surface_list = {
-    .configure = xdg_surface_configure
-};
-
-// states what the current window is in
-void toplevel_configure(void* data, struct xdg_toplevel* toplevel, int32_t width, int32_t height, struct wl_array* states) {
-    fullscreen = false;
-    uint32_t* state = static_cast<uint32_t*>(states->data);
-    for (size_t i = 0; i < states->size / sizeof(uint32_t); i++) {
-        if (state[i] == XDG_TOPLEVEL_STATE_FULLSCREEN) {
-            fullscreen = true;
-        }
-    }
-}
-
-// alt+f4
-void toplevel_close(void* data, struct xdg_toplevel* toplevel) {
+// the close button or alt+f4
+void frame_close(struct libdecor_frame* frame, void* data) {
     close_window();
 }
 
-struct xdg_toplevel_listener top_list = {
-    .configure = toplevel_configure,
-    .close = toplevel_close
+// libdecor asks us to commit when it changes the title bar
+void frame_commit(struct libdecor_frame* frame, void* data) {
+    wl_surface_commit(surface);
+}
+
+void frame_dismiss_popup(struct libdecor_frame* frame, const char* seat_name, void* data) {}
+
+struct libdecor_frame_interface frame_list = {
+    .configure = frame_configure,
+    .close = frame_close,
+    .commit = frame_commit,
+    .dismiss_popup = frame_dismiss_popup
+};
+
+// something went wrong in libdecor
+void decor_error(struct libdecor* context, enum libdecor_error error, const char* message) {
+    fprintf(stderr, "libdecor error %d: %s\n", error, message);
+    close_window();
+}
+
+struct libdecor_interface decor_list = {
+    .error = decor_error
 };
 
 
@@ -162,9 +170,6 @@ void registry_global_handler
     } else if (strcmp(interface, "wl_shm") == 0) {
         shm = static_cast<wl_shm*>(wl_registry_bind(registry, name,
             &wl_shm_interface, 1));
-    } else if (strcmp(interface, "xdg_wm_base") == 0) {
-        shell = static_cast<xdg_wm_base*>(wl_registry_bind(registry, name, &xdg_wm_base_interface, 1));
-        xdg_wm_base_add_listener(shell, &sh_list, 0);
     } else if (strcmp(interface, "wl_seat") == 0) {
         seat = static_cast<wl_seat*>(wl_registry_bind(registry, name, &wl_seat_interface, 1));
         wl_seat_add_listener(seat, &seat_list, 0);
@@ -220,24 +225,29 @@ void display_window_buffer(
     // allocate the buffer in that pool
     // this is where we can draw pixels to the screen!
     // Changing A to X makes it a black window!
-    buffer = wl_shm_pool_create_buffer(pool,
-        0, width, height, stride, WL_SHM_FORMAT_ARGB8888);
-        
-    // all the XDG specific stuff
-    struct xdg_surface* xdgsurface = xdg_wm_base_get_xdg_surface(shell, surface);
-    xdg_surface_add_listener(xdgsurface, &xdg_surface_list, 0);
-    top = xdg_surface_get_toplevel(xdgsurface);
-    xdg_toplevel_add_listener(top, &top_list, 0);
-    xdg_toplevel_set_title(top, "Hello Worl");
+    buffer = wl_shm_pool_create_buffer(pool, 0, width, height, stride, WL_SHM_FORMAT_ARGB8888);
+    buffer_width = width;
+    buffer_height = height;
 
+    // all the XDG specific stuff, libdecor makes the xdg_surface/xdg_toplevel
+    decor_context = libdecor_new(display, &decor_list);
+    frame = libdecor_decorate(decor_context, surface, &frame_list, NULL);
+    libdecor_frame_set_title(frame, "Hello Worl");
+    libdecor_frame_set_app_id(frame, "image-viewer");
 
-    wl_surface_attach(surface, buffer, 0, 0); 
-    wl_surface_commit(surface); // commit to the wayland compositr
+    // the image doesn't scale yet, so don't let the window be resized, once it's scaled we can do that
+    libdecor_frame_unset_capabilities(frame, LIBDECOR_ACTION_RESIZE);
 
-    while (running && wl_display_dispatch(display) != -1) {
+    // shows the window, the buffer gets attached in frame_configure
+    libdecor_frame_map(frame);
+
+    // libdecor_dispatch is wl_display_dispatch, plus libdecor's own events
+    while (running && libdecor_dispatch(decor_context, -1) >= 0) {
     /* This space deliberately left blank */
     }
 
+    libdecor_frame_unref(frame);
+    libdecor_unref(decor_context);
     wl_display_disconnect(display);
 }
 

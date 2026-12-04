@@ -1,5 +1,11 @@
 # wayland-client
 
+## Install
+dependancies needed:
+```sh
+sudo apt install build-essential cmake pkg-config libwayland-dev libdecor-0-dev
+```
+
 ## Build
 
 Build the ImageClient project out of source so generated files stay in the

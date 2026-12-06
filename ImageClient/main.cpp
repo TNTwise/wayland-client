@@ -13,7 +13,7 @@ int main(int argc, char* argv[]) {
     // lowk slow and constantly try to run from root
     try {
         Image image = Image(path);
-        image = RedFilter(image);
+        // image = RedFilter(image);
 
         // cout << image.get_height() << endl;
         // draw_color();

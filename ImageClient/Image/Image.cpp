@@ -37,6 +37,10 @@ int Image::get_channels() const {
     return this->channels;
 }
 
+bool Image::has_alpha() const {
+    return this->contains_alpha;
+}
+
 u_int8_t* Image::get_pixel_location(int x, int y) const {
     return this->image_bytes + (x + get_width() * y) * get_channels();
 }

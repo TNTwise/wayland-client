@@ -197,7 +197,8 @@ void display_window_buffer(
     int32_t width,
     int32_t height,
     int bpp,
-    int fd
+    int fd,
+    const struct display_options* options
 )
 {
     int stride = width * bpp; // ARGB8888 uses 4 bytes per pixel; Wayland stride is bytes per row.
@@ -232,7 +233,7 @@ void display_window_buffer(
     // all the XDG specific stuff, libdecor makes the xdg_surface/xdg_toplevel
     decor_context = libdecor_new(display, &decor_list);
     frame = libdecor_decorate(decor_context, surface, &frame_list, NULL);
-    libdecor_frame_set_title(frame, "Hello Worl");
+    libdecor_frame_set_title(frame, options->title);
     libdecor_frame_set_app_id(frame, "image-viewer");
 
     // the image doesn't scale yet, so don't let the window be resized, once it's scaled we can do that
@@ -240,6 +241,11 @@ void display_window_buffer(
 
     // shows the window, the buffer gets attached in frame_configure
     libdecor_frame_map(frame);
+
+    // --fullscreen, same as pressing F
+    if (options->fullscreen) {
+        libdecor_frame_set_fullscreen(frame, NULL);
+    }
 
     // libdecor_dispatch is wl_display_dispatch, plus libdecor's own events
     while (running && libdecor_dispatch(decor_context, -1) >= 0) {

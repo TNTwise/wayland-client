@@ -31,6 +31,8 @@ public:
 
     int get_channels() const;
 
+    bool has_alpha() const;
+
     int get_pixel_value(int x, int y, int c) const;
 
     int get_red_value(int x, int y) const;

@@ -34,6 +34,6 @@ Linux on Gnome has been tested. Other desktops may not function correctly.
 | 2b | `./ImageViewer -f blue` | Image displays with blue filter | Image displays correctly with blue filter | Pass |
 | 2c | `./ImageViewer -f green` | Image displays with green filter | Image displays correctly with green filter | Pass |
 | 2d | `./ImageViewer -f blur` | Image displays with blur filter | Image displays correctly with blur filter | Pass |
-| 3 | `./ImageViewer fdsfsd` | Input should be rejected | `error: could not load 'fdsfsd': can't fopen` | Fail |
-| 4 | `./ImageViewer unsupported_image.webp` | Unsupported file type should be rejected | `error: could not load 'unsupported_image.webp': unknown image type` | Fail |
-| 5 | `./ImageViewer corrupted_file.png` | Corrupted file should be rejected | `error: could not load 'corrupted_file.png': unknown image type` | Fail |
+| 3 | `./ImageViewer fdsfsd` | Input should be rejected | `error: could not load 'fdsfsd': can't fopen` | Pass |
+| 4 | `./ImageViewer unsupported_image.webp` | Unsupported file type should be rejected | `error: could not load 'unsupported_image.webp': unknown image type` | Pass |
+| 5 | `./ImageViewer corrupted_file.png` | Corrupted file should be rejected | `error: could not load 'corrupted_file.png': unknown image type` | Pass |

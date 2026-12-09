@@ -5,11 +5,15 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include <array>
+#include <stdexcept>
 using namespace std;
 
 Image::Image(const string &file_path) : file_path{file_path} {
     int width, height, source_channels;
     this->image_bytes = stbi_load(file_path.c_str(), &width, &height, &source_channels, 4);
+    if (this->image_bytes == nullptr) {
+        throw runtime_error("could not load '" + file_path + "': " + stbi_failure_reason());
+    }
     this->width = width;
     this->height = height;
     this->channels = 4;
@@ -31,6 +35,10 @@ int Image::get_width() const {
 
 int Image::get_channels() const {
     return this->channels;
+}
+
+bool Image::has_alpha() const {
+    return this->contains_alpha;
 }
 
 u_int8_t* Image::get_pixel_location(int x, int y) const {

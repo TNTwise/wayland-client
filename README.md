@@ -15,3 +15,13 @@ ignored build directory:
 cmake -S ImageClient -B ImageClient/build
 cmake --build ImageClient/build
 ```
+
+## Run:
+
+```sh
+./ImageViewer 
+```
+
+## Supported Platforms:
+
+Linux on Gnome has been tested. Other desktops may not function correctly.

@@ -27,6 +27,7 @@ cmake --build ImageClient/build
 Linux on Gnome has been tested. Other desktops may not function correctly.
 
 ## Test Table:
+| Test | Input or setup | Expected result | Actual result | Pass/Fail |
 |---|---|---|---|---|
 | 1 | `./ImageViewer` | Image displays correctly | Image displays correctly | Pass |
 | 2a | `./ImageViewer -f red` | Image displays with red filter | Image displays correctly with red filter | Pass |
